@@ -1,0 +1,33 @@
+Lint/NotNil:
+  Enabled: true
+  Excluded:
+    - spec/**
+
+Lint/SpecFilename:
+  Excluded:
+    - spec/helpers/**
+
+Lint/VoidOutsideLib:
+  Excluded:
+    - src/compiler/compiler.cr
+    - src/lc3_vm/traps.cr
+
+Naming/AccessorMethodName:
+  Excluded:
+    - src/lc3_vm/traps.cr
+
+Naming/BlockParameterName:
+  Enabled: true
+  MinNameLength: 3
+  AllowedNames: [i, j, io, id, db, ex, _]
+  Excluded:
+    - src/compiler/compiler.cr
+
+Layout/LineLength:
+  Enabled: true
+  MaxLength: 120
+  Excluded:
+    - spec/**
+
+Metrics/CyclomaticComplexity:
+  MaxComplexity: 10

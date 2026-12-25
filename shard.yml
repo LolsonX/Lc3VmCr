@@ -12,4 +12,8 @@ targets:
 
 crystal: '>= 1.22.3'
 
+development_dependencies:
+  ameba:
+    github: crystal-ameba/ameba
+
 license: MIT
