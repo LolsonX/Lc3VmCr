@@ -79,17 +79,17 @@ module InstructionHelper
 
   def jump(baser : UInt16) : UInt16
     baser = baser << 6
-    (0xC000 | baser ).to_u16
+    (0xC000 | baser).to_u16
   end
 
   def jump_to_subroutine_direct(baser : UInt16) : UInt16
     baser = baser << 6
-    (0x4000 | baser ).to_u16
+    (0x4000 | baser).to_u16
   end
 
   def jump_to_subroutine_offset(offset : UInt16) : UInt16
     offset = 0x07FF & offset
-    (0x4800 | offset ).to_u16
+    (0x4800 | offset).to_u16
   end
 
   def branch(condition : UInt16, offset : UInt16)

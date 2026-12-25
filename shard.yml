@@ -6,10 +6,10 @@ authors:
 
 targets:
   lc3_vm:
-    main: src/lc3_vm.cr
+    main: src/cli.cr
   compiler:
     main: src/compiler/compiler.cr
 
-crystal: '>= 1.13.1'
+crystal: '>= 1.22.3'
 
 license: MIT

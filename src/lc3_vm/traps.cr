@@ -1,5 +1,5 @@
 module Lc3Vm
-  TRAPS_VECTOR = [ 
+  TRAPS_VECTOR = [
     Traps.get_char,
     Traps.put_char,
     Traps.puts_word,
@@ -7,24 +7,24 @@ module Lc3Vm
     Traps.puts_byte,
     Traps.halt,
     Traps.get_word,
-    Traps.put_word
+    Traps.put_word,
   ]
 
   module Traps
     extend self
 
     def get_char
-      ->{ REG[Registers::R0] = STDIN.raw do
-        (STDIN.read_byte || 0).to_u16 
-      end}
+      -> { REG[Registers::R0] = STDIN.raw do
+        (STDIN.read_byte || 0).to_u16
+      end }
     end
 
     def put_char : Proc(Void)
-      ->{ STDOUT.print(REG[Registers::R0]) }
+      -> { STDOUT.print(REG[Registers::R0]) }
     end
 
     def puts_word
-      ->{
+      -> {
         address = REG[Registers::R0]
         until MEMORY[address].zero?
           STDOUT.print(MEMORY[address])
@@ -34,11 +34,11 @@ module Lc3Vm
     end
 
     def get_char_echo
-      ->{ STDOUT.print(REG[Registers::R0] = (STDIN.raw { STDIN.read_byte } || 0).to_u16) }
+      -> { STDOUT.print(REG[Registers::R0] = (STDIN.raw { STDIN.read_byte } || 0).to_u16) }
     end
 
     def puts_byte
-      ->{
+      -> {
         address = REG[Registers::R0]
         loop do
           msb, lsb = read_bytes(MEMORY[address])
@@ -52,15 +52,15 @@ module Lc3Vm
     end
 
     def halt
-      ->{ Lc3Vm.stop }
+      -> { Lc3Vm.stop }
     end
 
     def get_word
-      ->{ REG[Registers::R0] = STDIN.raw { (STDIN.read_bytes(UInt16) || 0).to_u16}}
+      -> { REG[Registers::R0] = STDIN.raw { (STDIN.read_bytes(UInt16) || 0).to_u16 } }
     end
 
     def put_word
-      ->{ STDOUT.print(REG[Registers::R0]) }
+      -> { STDOUT.print(REG[Registers::R0]) }
     end
 
     def read_bytes(word)

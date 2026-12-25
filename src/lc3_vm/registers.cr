@@ -24,7 +24,7 @@ module Lc3Vm
       if reg.is_a?(Registers)
         return registry[reg.value]
       end
-      
+
       registry[reg]
     end
 

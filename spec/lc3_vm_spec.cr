@@ -43,14 +43,13 @@ describe Lc3Vm do
     end
 
     context "when adding is between 2 registers" do
-
       destination_register = Lc3Vm::Registers::R0.value
       source_register = Lc3Vm::Registers::R1.value
       source2_register = Lc3Vm::Registers::R2.value
 
       it "stores result in correct register" do
-        setup_registries(destination_register, src1: source_register, src2: source2_register, 
-                         val1: 2_u16, val2: 1_u16)
+        setup_registries(destination_register, src1: source_register, src2: source2_register,
+          val1: 2_u16, val2: 1_u16)
         instruction = InstructionHelper.add_reg(destination_register, source_register, source2_register)
         Lc3Vm.execute(instruction)
         Lc3Vm::REG[destination_register].should eq(Lc3Vm::REG[source_register] + Lc3Vm::REG[source2_register])
@@ -65,7 +64,7 @@ describe Lc3Vm do
       source_register = Lc3Vm::Registers::R1.value
       it "stores result in correct register" do
         setup_registries(destination_register, src1: source_register,
-                         val1: 0_u16, dst_val: 0_u16)
+          val1: 0_u16, dst_val: 0_u16)
         value = 1_u16
         instruction = InstructionHelper.and_imm(destination_register, source_register, value)
         Lc3Vm.execute(instruction)
@@ -80,8 +79,8 @@ describe Lc3Vm do
       source2_register = Lc3Vm::Registers::R2.value
 
       it "stores result in correct register" do
-        setup_registries(destination_register, src1: source_register, src2: source2_register, 
-                         val1: 2_u16, val2: 1_u16)
+        setup_registries(destination_register, src1: source_register, src2: source2_register,
+          val1: 2_u16, val2: 1_u16)
         instruction = InstructionHelper.and_reg(destination_register, source_register, source2_register)
         Lc3Vm.execute(instruction)
         Lc3Vm::REG[destination_register].should eq(Lc3Vm::REG[source_register] & Lc3Vm::REG[source2_register])
@@ -281,7 +280,7 @@ describe Lc3Vm do
         reset
       end
     end
-    
+
     context "when_condition is not met" do
       it "does not change RPC" do
         Lc3Vm::REG[Lc3Vm::Registers::RPC] = 0x3000_u16
