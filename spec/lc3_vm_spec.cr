@@ -174,6 +174,14 @@ describe "ST: stores a register into memory near the current instruction" do
         Lc3Vm::MEMORY[0x3001_u16].should eq(1_u16)
       end
     end
+
+    context "when the CPU stores R1 one step before the program counter (ST R1, #-1, offset 0x1FF)" do
+      before_each { Lc3Vm.execute(InstructionHelper.store(number(Register::R1), 0x01FF_u16)) }
+
+      it "then the memory word at 0x2FFF holds 1" do
+        Lc3Vm::MEMORY[0x2FFF_u16].should eq(1_u16)
+      end
+    end
   end
 end
 
@@ -190,6 +198,22 @@ describe "STI: follows a pointer stored in memory and stores a register where it
 
       it "then the memory word at address 10 holds 1" do
         Lc3Vm::MEMORY[10_u16].should eq(1_u16)
+      end
+    end
+  end
+
+  context "given the program counter is at 0x3000, register R1 holds 1, and address 0x2FFF holds the pointer 20" do
+    before_each do
+      Lc3Vm::REG[Register::RPC] = 0x3000_u16
+      Lc3Vm::REG[Register::R1] = 1_u16
+      Lc3Vm::MEMORY[0x2FFF_u16] = 20_u16
+    end
+
+    context "when the CPU reads the pointer one step before the program counter and stores R1 where it points (STI R1, #-1, offset 0x1FF)" do
+      before_each { Lc3Vm.execute(InstructionHelper.store_indirect(number(Register::R1), 0x01FF_u16)) }
+
+      it "then the memory word at address 20 holds 1" do
+        Lc3Vm::MEMORY[20_u16].should eq(1_u16)
       end
     end
   end
@@ -210,6 +234,22 @@ describe "STR: stores a register into memory at an address held in a base regist
         Lc3Vm::MEMORY[0x2001_u16].should eq(1_u16)
       end
     end
+
+    context "when the CPU stores R1 at R2 - 1 (STR R1, R2, #-1, offset 0x3F)" do
+      before_each { Lc3Vm.execute(InstructionHelper.store_from_register(number(Register::R1), number(Register::R2), 0x003F_u16)) }
+
+      it "then the memory word at 0x1FFF holds 1" do
+        Lc3Vm::MEMORY[0x1FFF_u16].should eq(1_u16)
+      end
+    end
+
+    context "when the CPU stores R1 at R2 - 32, the most negative 6-bit offset (STR R1, R2, #-32, offset 0x20)" do
+      before_each { Lc3Vm.execute(InstructionHelper.store_from_register(number(Register::R1), number(Register::R2), 0x0020_u16)) }
+
+      it "then the memory word at 0x1FE0 holds 1" do
+        Lc3Vm::MEMORY[0x1FE0_u16].should eq(1_u16)
+      end
+    end
   end
 end
 
@@ -228,18 +268,48 @@ describe "JMP: continues the program at an address held in a register" do
 end
 
 describe "JSR: calls a subroutine at an offset and remembers where to come back to" do
-  context "given the program counter is at 0x0007" do
-    before_each { Lc3Vm::REG[Register::RPC] = 0x0007_u16 }
+  context "given the program counter is at 0x3000" do
+    before_each { Lc3Vm::REG[Register::RPC] = 0x3000_u16 }
 
-    context "when the CPU calls the subroutine at offset 0x0600 (JSR #0x600)" do
-      before_each { Lc3Vm.execute(InstructionHelper.jump_to_subroutine_offset(0x0600_u16)) }
+    context "when the CPU calls the subroutine 0x200 words ahead (JSR #512)" do
+      before_each { Lc3Vm.execute(InstructionHelper.jump_to_subroutine_offset(0x0200_u16)) }
 
-      it "then the program counter is 0x0600, the start of the subroutine" do
-        Lc3Vm::REG[Register::RPC].should eq(0x0600_u16)
+      it "then the program counter is 0x3200, the start of the subroutine" do
+        Lc3Vm::REG[Register::RPC].should eq(0x3200_u16)
       end
 
-      it "then R7 holds 0x0007, the return address the subroutine goes back to" do
-        Lc3Vm::REG[Register::R7].should eq(0x0007_u16)
+      it "then R7 holds 0x3000, the return address the subroutine goes back to" do
+        Lc3Vm::REG[Register::R7].should eq(0x3000_u16)
+      end
+    end
+
+    context "when the CPU calls the subroutine one word back (JSR #-1, offset 0x7FF)" do
+      before_each { Lc3Vm.execute(InstructionHelper.jump_to_subroutine_offset(0x07FF_u16)) }
+
+      it "then the program counter is 0x2FFF" do
+        Lc3Vm::REG[Register::RPC].should eq(0x2FFF_u16)
+      end
+
+      it "then R7 holds 0x3000, the return address the subroutine goes back to" do
+        Lc3Vm::REG[Register::R7].should eq(0x3000_u16)
+      end
+    end
+
+    context "when the CPU calls the subroutine as far back as 11 bits reach (JSR #-1024, offset 0x400)" do
+      before_each { Lc3Vm.execute(InstructionHelper.jump_to_subroutine_offset(0x0400_u16)) }
+
+      it "then the program counter is 0x2C00" do
+        Lc3Vm::REG[Register::RPC].should eq(0x2C00_u16)
+      end
+    end
+  end
+
+  context "given the program counter is at 0x0000" do
+    context "when the CPU calls the subroutine one word back (JSR #-1)" do
+      before_each { Lc3Vm.execute(InstructionHelper.jump_to_subroutine_offset(0x07FF_u16)) }
+
+      it "then the program counter wraps around to 0xFFFF instead of raising OverflowError" do
+        Lc3Vm::REG[Register::RPC].should eq(0xFFFF_u16)
       end
     end
   end
@@ -276,8 +346,32 @@ describe "BR: jumps only when the result of the last calculation matches the con
       context "when the CPU branches with offset 1 (BR #1)" do
         before_each { Lc3Vm.execute(InstructionHelper.branch(1_u16, 1_u16)) }
 
-        it "then the program counter moves to 0x0001" do
-          Lc3Vm::REG[Register::RPC].should eq(0x0001_u16)
+        it "then the program counter moves one word ahead to 0x3001" do
+          Lc3Vm::REG[Register::RPC].should eq(0x3001_u16)
+        end
+      end
+
+      context "when the CPU branches with the largest positive offset (BR #255, offset 0x0FF)" do
+        before_each { Lc3Vm.execute(InstructionHelper.branch(1_u16, 0x00FF_u16)) }
+
+        it "then the program counter moves to 0x30FF" do
+          Lc3Vm::REG[Register::RPC].should eq(0x30FF_u16)
+        end
+      end
+
+      context "when the CPU branches one word back (BR #-1, offset 0x1FF)" do
+        before_each { Lc3Vm.execute(InstructionHelper.branch(1_u16, 0x01FF_u16)) }
+
+        it "then the program counter moves back to 0x2FFF" do
+          Lc3Vm::REG[Register::RPC].should eq(0x2FFF_u16)
+        end
+      end
+
+      context "when the CPU branches with the most negative offset (BR #-256, offset 0x100)" do
+        before_each { Lc3Vm.execute(InstructionHelper.branch(1_u16, 0x0100_u16)) }
+
+        it "then the program counter moves back to 0x2F00" do
+          Lc3Vm::REG[Register::RPC].should eq(0x2F00_u16)
         end
       end
     end
@@ -289,6 +383,21 @@ describe "BR: jumps only when the result of the last calculation matches the con
         it "then the program counter stays at 0x3000" do
           Lc3Vm::REG[Register::RPC].should eq(0x3000_u16)
         end
+      end
+    end
+  end
+
+  context "given the program counter is at 0xFFFF, the last address, and the condition flags match" do
+    before_each do
+      Lc3Vm::REG[Register::RPC] = 0xFFFF_u16
+      Lc3Vm::REG[Register::RCND] = 1_u16
+    end
+
+    context "when the CPU branches one word ahead (BR #1)" do
+      before_each { Lc3Vm.execute(InstructionHelper.branch(1_u16, 1_u16)) }
+
+      it "then the program counter wraps around to 0x0000 instead of raising OverflowError" do
+        Lc3Vm::REG[Register::RPC].should eq(0x0000_u16)
       end
     end
   end
