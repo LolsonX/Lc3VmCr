@@ -16,3 +16,10 @@ end
 def reset
   Lc3Vm.reset
 end
+
+def image(words : Array(UInt16)) : IO::Memory
+  IO::Memory.new.tap do |io|
+    words.each { |word| io.write_bytes(word) }
+    io.rewind
+  end
+end

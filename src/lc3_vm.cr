@@ -25,12 +25,12 @@ module Lc3Vm
     ->(instruction : UInt16) { and(instruction) },                    # 0x5 and
     ->(instruction : UInt16) { load_from_register(instruction) },     # 0x6 ldr
     ->(instruction : UInt16) { store_from_register(instruction) },    # 0x7 str
-    ->(instruction : UInt16) { },                                     # 0x8 rti
+    ->(_instruction : UInt16) { },                                    # 0x8 rti
     ->(instruction : UInt16) { not(instruction) },                    # 0x9 not
     ->(instruction : UInt16) { load_indirect(instruction) },          # 0xA ldi
     ->(instruction : UInt16) { store_indirect(instruction) },         # 0xB sti
     ->(instruction : UInt16) { jump(instruction) },                   # 0xC jmp
-    ->(instruction : UInt16) { },                                     # 0xD noop
+    ->(_instruction : UInt16) { },                                    # 0xD noop
     ->(instruction : UInt16) { load_effective_address(instruction) }, # 0xE lea
     ->(instruction : UInt16) { trap(instruction) },                   # 0xF trap
   ]
@@ -239,16 +239,12 @@ module Lc3Vm
     end
   end
 
-  def load_image
+  def load_image(input : IO)
     offset = 0_u16
-    File.open("program.bin", "rb") do |f|
-      until (bytes = f.read_bytes(UInt16)).zero?
-        MEMORY[PC_START + offset] = bytes
-        offset += 1_u16
-      end
+    loop do
+      MEMORY[PC_START + offset] = input.read_bytes(UInt16)
+      offset += 1_u16
     end
+  rescue IO::EOFError
   end
 end
-
-Lc3Vm.load_image
-Lc3Vm.start
