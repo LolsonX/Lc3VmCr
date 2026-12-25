@@ -48,16 +48,16 @@ module Lc3Vm
   end
 
   private def imm_mode?(instruction : UInt16) : Bool
-    bit_set?(instruction, 5)
+    bit_set?(instruction, bit: 5)
   end
 
   private def jsr_mode?(instruction : UInt16) : Bool
-    bit_set?(instruction, 11)
+    bit_set?(instruction, bit: 11)
   end
 
   def extract_value(instruction : UInt16) : UInt16
     val = extract_bits(instruction, high: 4, low: 0)
-    unless bit_set?(instruction, 4)
+    unless bit_set?(instruction, bit: 4)
       return val
     end
 
@@ -65,19 +65,29 @@ module Lc3Vm
   end
 
   def extract_offset(instruction : UInt16, size : UInt16) : UInt16
-    extract_bits(instruction, high: size - 1, low: 0)
+    sign_extended(instruction, bit_count: size)
   end
 
-  def extract_trap_vector(instruction)
+  def extract_trap_vector(instruction : UInt16) : UInt16
     extract_bits(instruction, high: 7, low: 0) - 0x20_u16
   end
 
-  private def extract_bits(instruction : UInt16, high : UInt16, low : UInt16) : UInt16
+  private def sign_extended(value : UInt16, bit_count : UInt16) : UInt16
+    mask_width = bit_count
+    mask = (1_u16 << mask_width) - 1_u16
+    if bit_set?(value, bit: bit_count - 1)
+      (value & mask) | ~mask
+    else
+      value & mask
+    end
+  end
+
+  private def extract_bits(bit_value : UInt16, high : UInt16, low : UInt16) : UInt16
     raise ArgumentError.new "high (#{high}) must not be below low (#{low})" if high < low
 
     mask_width = high - low + 1
     mask = (1 << mask_width) - 1
-    (instruction >> low) & mask
+    (bit_value >> low) & mask
   end
 
   private def bit_set?(instruction : UInt16, bit : UInt16) : Bool
@@ -87,7 +97,7 @@ module Lc3Vm
   def branch(instruction : UInt16)
     condition = extract_dr(instruction)
     unless (condition & REG[Registers::RCND]).zero?
-      REG[Registers::RPC] = extract_offset(instruction, 9)
+      REG[Registers::RPC] &+= extract_offset(instruction, size: 9)
     end
   end
 
@@ -116,21 +126,21 @@ module Lc3Vm
 
   def load(instruction : UInt16)
     dr = extract_dr(instruction)
-    address = REG[Registers::RPC] + extract_offset(instruction, 6)
+    address = REG[Registers::RPC] &+ extract_offset(instruction, size: 6)
     REG[dr] = MEMORY[address]
     update_flags(dr)
   end
 
   def store(instruction : UInt16)
     src = extract_dr(instruction)
-    offset = extract_offset(instruction, 9)
-    MEMORY[REG[Registers::RPC] + offset] = REG[src]
+    offset = extract_offset(instruction, size: 9)
+    MEMORY[REG[Registers::RPC] &+ offset] = REG[src]
   end
 
   def jump_subroutine(instruction : UInt16)
     REG[Registers::R7] = REG[Registers::RPC]
     REG[Registers::RPC] = if jsr_mode?(instruction)
-                            extract_offset(instruction, 11)
+                            REG[Registers::RPC] &+ extract_offset(instruction, size: 11)
                           else
                             REG[extract_src1(instruction)]
                           end
@@ -161,7 +171,7 @@ module Lc3Vm
 
   def load_indirect(instruction : UInt16)
     dr = extract_dr(instruction)
-    memory_pointer = REG[Registers::RPC] + extract_offset(instruction, 6)
+    memory_pointer = REG[Registers::RPC] &+ extract_offset(instruction, size: 6)
     address = MEMORY[memory_pointer]
     REG[dr] = MEMORY[address]
     update_flags(dr)
@@ -169,8 +179,8 @@ module Lc3Vm
 
   def store_indirect(instruction : UInt16)
     src = extract_dr(instruction)
-    offset = extract_offset(instruction, 9)
-    address = MEMORY[REG[Registers::RPC] + offset]
+    offset = extract_offset(instruction, size: 9)
+    address = MEMORY[REG[Registers::RPC] &+ offset]
     MEMORY[address] = REG[src]
   end
 
@@ -183,7 +193,7 @@ module Lc3Vm
   def load_from_register(instruction : UInt16)
     dr = extract_dr(instruction)
     baser = extract_src1(instruction)
-    address = REG[baser] + extract_offset(instruction, 3)
+    address = REG[baser] &+ extract_offset(instruction, size: 3)
     REG[dr] = MEMORY[address]
     update_flags(dr)
   end
@@ -191,8 +201,8 @@ module Lc3Vm
   def store_from_register(instruction : UInt16)
     src = extract_dr(instruction)
     baser = extract_src1(instruction)
-    offset = extract_offset(instruction, 6)
-    address = REG[baser] + offset
+    offset = extract_offset(instruction, size: 6)
+    address = REG[baser] &+ offset
     MEMORY[address] = REG[src]
   end
 
@@ -203,7 +213,7 @@ module Lc3Vm
 
   def load_effective_address(instruction : UInt16)
     dr = extract_dr(instruction)
-    REG[dr] = REG[Registers::RPC] + extract_offset(instruction, 9)
+    REG[dr] = REG[Registers::RPC] &+ extract_offset(instruction, size: 9)
     update_flags(dr)
   end
 
@@ -223,7 +233,7 @@ module Lc3Vm
   def update_flags(register : UInt16) : Nil
     if REG[register].zero?
       REG[Registers::RCND] = Flags::FZ.value
-    elsif bit_set?(REG[register], 15)
+    elsif bit_set?(REG[register], bit: 15)
       REG[Registers::RCND] = Flags::FN.value
     else
       REG[Registers::RCND] = Flags::FP.value
