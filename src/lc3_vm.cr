@@ -36,24 +36,28 @@ module Lc3Vm
   ]
 
   def extract_dr(instruction : UInt16) : UInt16
-    (instruction & 0x0E00) >> 9
+    extract_bits(instruction, high: 11, low: 9)
   end
 
   def extract_src1(instruction : UInt16) : UInt16
-    (instruction & 0x01C0) >> 6
+    extract_bits(instruction, high: 8, low: 6)
   end
 
   def extract_src2(instruction : UInt16) : UInt16
-    (instruction & 0x0007)
+    extract_bits(instruction, high: 2, low: 0)
   end
 
-  def extract_imm_mode(instruction : UInt16) : UInt16
-    (instruction & (1_u16 << 5)) >> 5
+  private def imm_mode?(instruction : UInt16) : Bool
+    bit_set?(instruction, 5)
+  end
+
+  private def jsr_mode?(instruction : UInt16) : Bool
+    bit_set?(instruction, 11)
   end
 
   def extract_value(instruction : UInt16) : UInt16
-    val = (instruction & 0x001F)
-    if (val & 0x0010).zero?
+    val = extract_bits(instruction, high: 4, low: 0)
+    unless bit_set?(instruction, 4)
       return val
     end
 
@@ -61,11 +65,23 @@ module Lc3Vm
   end
 
   def extract_offset(instruction : UInt16, size : UInt16) : UInt16
-    (0xFFFF >> (16 - size)).to_u16 & instruction
+    extract_bits(instruction, high: size - 1, low: 0)
   end
 
   def extract_trap_vector(instruction)
-    (instruction & 0xFF.to_u16) - 0x20.to_u16
+    extract_bits(instruction, high: 7, low: 0) - 0x20_u16
+  end
+
+  private def extract_bits(instruction : UInt16, high : UInt16, low : UInt16) : UInt16
+    raise ArgumentError.new "high (#{high}) must not be below low (#{low})" if high < low
+
+    mask_width = high - low + 1
+    mask = (1 << mask_width) - 1
+    (instruction >> low) & mask
+  end
+
+  private def bit_set?(instruction : UInt16, bit : UInt16) : Bool
+    extract_bits(instruction, high: bit, low: bit).positive?
   end
 
   def branch(instruction : UInt16)
@@ -79,7 +95,7 @@ module Lc3Vm
     dr = extract_dr(instruction)
     src1 = extract_src1(instruction)
 
-    if extract_imm_mode(instruction) != 0
+    if imm_mode?(instruction)
       val = extract_value(instruction)
       add_const(dr, src1, val)
     else
@@ -113,7 +129,7 @@ module Lc3Vm
 
   def jump_subroutine(instruction : UInt16)
     REG[Registers::R7] = REG[Registers::RPC]
-    REG[Registers::RPC] = if (instruction & 0x0800).positive?
+    REG[Registers::RPC] = if jsr_mode?(instruction)
                             extract_offset(instruction, 11)
                           else
                             REG[extract_src1(instruction)]
@@ -124,7 +140,7 @@ module Lc3Vm
     dr = extract_dr(instruction)
     src1 = extract_src1(instruction)
 
-    if extract_imm_mode(instruction) != 0
+    if imm_mode?(instruction)
       val = extract_value(instruction)
       and_const(dr, src1, val)
     else
@@ -197,7 +213,7 @@ module Lc3Vm
   end
 
   def operation(instruction : UInt16)
-    instruction >> 12
+    extract_bits(instruction, high: 15, low: 12)
   end
 
   def execute(instruction)
