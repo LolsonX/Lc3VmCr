@@ -106,19 +106,19 @@ module Lc3Vm
 
   def add_reg(dr : UInt16, src1 : UInt16, src2 : UInt16)
     REG[dr] = REG[src1] + REG[src2]
-    set_flags(dr)
+    update_flags(dr)
   end
 
   def add_const(dr : UInt16, src : UInt16, val : UInt16)
     REG[dr] = REG[src] &+ val
-    set_flags(dr)
+    update_flags(dr)
   end
 
   def load(instruction : UInt16)
     dr = extract_dr(instruction)
     address = REG[Registers::RPC] + extract_offset(instruction, 6)
     REG[dr] = MEMORY[address]
-    set_flags(dr)
+    update_flags(dr)
   end
 
   def store(instruction : UInt16)
@@ -151,12 +151,12 @@ module Lc3Vm
 
   def and_reg(dr : UInt16, src1 : UInt16, src2 : UInt16)
     REG[dr] = REG[src1] & REG[src2]
-    set_flags(dr)
+    update_flags(dr)
   end
 
   def and_const(dr : UInt16, src : UInt16, val : UInt16)
     REG[dr] = REG[src] & val
-    set_flags(dr)
+    update_flags(dr)
   end
 
   def load_indirect(instruction : UInt16)
@@ -164,7 +164,7 @@ module Lc3Vm
     memory_pointer = REG[Registers::RPC] + extract_offset(instruction, 6)
     address = MEMORY[memory_pointer]
     REG[dr] = MEMORY[address]
-    set_flags(dr)
+    update_flags(dr)
   end
 
   def store_indirect(instruction : UInt16)
@@ -185,7 +185,7 @@ module Lc3Vm
     baser = extract_src1(instruction)
     address = REG[baser] + extract_offset(instruction, 3)
     REG[dr] = MEMORY[address]
-    set_flags(dr)
+    update_flags(dr)
   end
 
   def store_from_register(instruction : UInt16)
@@ -204,7 +204,7 @@ module Lc3Vm
   def load_effective_address(instruction : UInt16)
     dr = extract_dr(instruction)
     REG[dr] = REG[Registers::RPC] + extract_offset(instruction, 9)
-    set_flags(dr)
+    update_flags(dr)
   end
 
   def trap(instruction : UInt16)
@@ -220,10 +220,10 @@ module Lc3Vm
     OP_FUNS[operation(instruction)].call(instruction)
   end
 
-  def set_flags(register : UInt16)
+  def update_flags(register : UInt16) : Nil
     if REG[register].zero?
       REG[Registers::RCND] = Flags::FZ.value
-    elsif REG[register] >> 15
+    elsif bit_set?(REG[register], 15)
       REG[Registers::RCND] = Flags::FN.value
     else
       REG[Registers::RCND] = Flags::FP.value
