@@ -40,7 +40,7 @@ module Lc3Vm
   end
 
   def extract_src1(instruction : UInt16) : UInt16
-    (instruction & 0x00E0) >> 6
+    (instruction & 0x01C0) >> 6
   end
 
   def extract_src2(instruction : UInt16) : UInt16
