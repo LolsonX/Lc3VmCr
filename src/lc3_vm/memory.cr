@@ -1,4 +1,3 @@
-
 module Lc3Vm
   class Memory
     getter :memory

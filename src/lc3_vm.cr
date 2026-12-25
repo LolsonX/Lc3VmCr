@@ -5,34 +5,34 @@ module Lc3Vm
 
   alias OpCode = UInt16
 
-  VERSION = "0.1.0"
+  VERSION  = "0.1.0"
   PC_START = UInt16.new(0x3000)
 
   MEMORY = Memory.new
-  REG = Registry.new
-  NOPS = 16
+  REG    = Registry.new
+  NOPS   = 16
 
   def running
     @@running
   end
 
   OP_FUNS = [
-    ->(instruction : UInt16) { branch(instruction) }, #0x0 br
-    ->(instruction : UInt16) { add(instruction) }, #0x1 add
-    ->(instruction : UInt16) { load(instruction) }, #0x2 ld
-    ->(instruction : UInt16) { store(instruction) }, #0x3 st
-    ->(instruction : UInt16) { jump_subroutine(instruction) }, #0x4 jsr
-    ->(instruction : UInt16) { and(instruction) }, #0x5 and
-    ->(instruction : UInt16) { load_from_register(instruction) }, #0x6 ldr
-    ->(instruction : UInt16) { store_from_register(instruction) }, #0x7 str
-    ->(instruction : UInt16) {  }, #0x8 rti
-    ->(instruction : UInt16) { not(instruction) }, #0x9 not
-    ->(instruction : UInt16) { load_indirect(instruction) }, #0xA ldi
-    ->(instruction : UInt16) { store_indirect(instruction) }, #0xB sti
-    ->(instruction : UInt16) { jump(instruction) }, #0xC jmp
-    ->(instruction : UInt16) {  }, #0xD noop
-    ->(instruction : UInt16) { load_effective_address(instruction) }, #0xE lea
-    ->(instruction : UInt16) { trap(instruction) }  #0xF trap
+    ->(instruction : UInt16) { branch(instruction) },                 # 0x0 br
+    ->(instruction : UInt16) { add(instruction) },                    # 0x1 add
+    ->(instruction : UInt16) { load(instruction) },                   # 0x2 ld
+    ->(instruction : UInt16) { store(instruction) },                  # 0x3 st
+    ->(instruction : UInt16) { jump_subroutine(instruction) },        # 0x4 jsr
+    ->(instruction : UInt16) { and(instruction) },                    # 0x5 and
+    ->(instruction : UInt16) { load_from_register(instruction) },     # 0x6 ldr
+    ->(instruction : UInt16) { store_from_register(instruction) },    # 0x7 str
+    ->(instruction : UInt16) { },                                     # 0x8 rti
+    ->(instruction : UInt16) { not(instruction) },                    # 0x9 not
+    ->(instruction : UInt16) { load_indirect(instruction) },          # 0xA ldi
+    ->(instruction : UInt16) { store_indirect(instruction) },         # 0xB sti
+    ->(instruction : UInt16) { jump(instruction) },                   # 0xC jmp
+    ->(instruction : UInt16) { },                                     # 0xD noop
+    ->(instruction : UInt16) { load_effective_address(instruction) }, # 0xE lea
+    ->(instruction : UInt16) { trap(instruction) },                   # 0xF trap
   ]
 
   def extract_dr(instruction : UInt16) : UInt16
@@ -70,7 +70,7 @@ module Lc3Vm
 
   def branch(instruction : UInt16)
     condition = extract_dr(instruction)
-    unless(condition & REG[Registers::RCND]).zero?
+    unless (condition & REG[Registers::RCND]).zero?
       REG[Registers::RPC] = extract_offset(instruction, 9)
     end
   end
@@ -114,10 +114,10 @@ module Lc3Vm
   def jump_subroutine(instruction : UInt16)
     REG[Registers::R7] = REG[Registers::RPC]
     REG[Registers::RPC] = if (instruction & 0x0800).positive?
-      extract_offset(instruction, 11)
-    else
-      REG[extract_src1(instruction)]
-    end
+                            extract_offset(instruction, 11)
+                          else
+                            REG[extract_src1(instruction)]
+                          end
   end
 
   def and(instruction : UInt16)
@@ -232,10 +232,10 @@ module Lc3Vm
     @@running = true
     REG[Registers::RPC] = PC_START
     while running && REG[Registers::RPC] < 0xFFFF_u16
-      #debug_info
+      # debug_info
       execute(MEMORY[REG[Registers::RPC]])
       REG[Registers::RPC] += 1_u16
-      #STDIN.gets
+      # STDIN.gets
     end
   end
 
