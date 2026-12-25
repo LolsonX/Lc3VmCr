@@ -10,6 +10,6 @@ targets:
   compiler:
     main: src/compiler/compiler.cr
 
-crystal: '>= 1.13.1'
+crystal: '>= 1.22.3'
 
 license: MIT
