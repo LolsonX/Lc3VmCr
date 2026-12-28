@@ -12,6 +12,10 @@ module Lc3Vm
   REG    = Registry.new
   NOPS   = 16
 
+  enum Revision
+    Original
+    Rev2019
+  end
   @@running : Bool = false
 
   OP_FUNS = [
@@ -186,6 +190,7 @@ module Lc3Vm
     dr = extract_dr(instruction)
     src = extract_src1(instruction)
     REG[dr] = ~REG[src]
+    update_flags(dr)
   end
 
   def load_from_register(instruction : UInt16)
@@ -212,7 +217,9 @@ module Lc3Vm
   def load_effective_address(instruction : UInt16)
     dr = extract_dr(instruction)
     REG[dr] = REG[Registers::RPC] &+ extract_offset(instruction, size: 9)
-    update_flags(dr)
+    if revision == Revision::Original
+      update_flags(dr)
+    end
   end
 
   def trap(instruction : UInt16)
@@ -241,6 +248,7 @@ module Lc3Vm
   def reset
     MEMORY.clear
     REG.clear
+    REG[Registers::RCND] = Flags::FZ.value
   end
 
   def stop
@@ -255,6 +263,7 @@ module Lc3Vm
   def start
     @@running = true
     REG[Registers::RPC] = PC_START
+    REG[Registers::RCND] = Flags::FZ.value
     while @@running
       step()
     end
@@ -273,5 +282,13 @@ module Lc3Vm
     instruction = MEMORY[REG[Registers::RPC]]
     REG[Registers::RPC] &+= 1_u16
     execute(instruction)
+  end
+
+  def revision : Revision
+    {% if flag?(:lc3_2019) %}
+      Revision::Rev2019
+    {% else %}
+      Revision::Original
+    {% end %}
   end
 end

@@ -1,5 +1,7 @@
 require "./lc3_vm"
 
+Lc3Vm.reset
+
 program_path = ARGV[0]? || "program.bin"
 begin
   File.open(program_path, "rb") do |file|
