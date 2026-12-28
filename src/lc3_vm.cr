@@ -12,9 +12,7 @@ module Lc3Vm
   REG    = Registry.new
   NOPS   = 16
 
-  def running
-    @@running
-  end
+  @@running : Bool = false
 
   OP_FUNS = [
     ->(instruction : UInt16) { branch(instruction) },                 # 0x0 br
@@ -257,11 +255,8 @@ module Lc3Vm
   def start
     @@running = true
     REG[Registers::RPC] = PC_START
-    while running && REG[Registers::RPC] < 0xFFFF_u16
-      # debug_info
-      execute(MEMORY[REG[Registers::RPC]])
-      REG[Registers::RPC] += 1_u16
-      # STDIN.gets
+    while @@running
+      step()
     end
   end
 
@@ -272,5 +267,11 @@ module Lc3Vm
       offset += 1_u16
     end
   rescue IO::EOFError
+  end
+
+  def step : Nil
+    instruction = MEMORY[REG[Registers::RPC]]
+    REG[Registers::RPC] &+= 1_u16
+    execute(instruction)
   end
 end

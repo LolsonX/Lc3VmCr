@@ -2,8 +2,10 @@ module Lc3Vm
   class Memory
     getter :memory
 
+    AVAILABLE_WORDS = 0x10000
+
     def initialize
-      @memory = Array(UInt16).new(65535, 0)
+      @memory = Array(UInt16).new(AVAILABLE_WORDS, 0)
     end
 
     def [](address : Number) : UInt16
@@ -19,7 +21,7 @@ module Lc3Vm
     end
 
     def clear
-      @memory = Array(UInt16).new(65535, 0)
+      @memory.fill(0)
     end
   end
 end
