@@ -10,9 +10,22 @@ TODO: Write installation instructions here
 
 TODO: Write usage instructions here
 
+## Instruction set revision
+
+The VM follows the original LC-3 instruction set by default. Build with `-Dlc3_2019` to follow the 2019 revision instead:
+
+| Revision | Build | LEA |
+|---|---|---|
+| Original | `shards build` | sets N/Z/P from the computed address |
+| 2019 | `shards build -Dlc3_2019` | leaves the condition flags unchanged |
+
+The revision is fixed at compile time; `Lc3Vm.revision` reports which one the binary was built with.
+
 ## Development
 
-TODO: Write development instructions here
+- Build: `shards build`
+- Specs: run both `crystal spec` and `crystal spec -Dlc3_2019`, since each build only compiles the specs for its own revision.
+- Format: `crystal tool format --check`
 
 ## Contributing
 
