@@ -25,6 +25,7 @@ module ConsoleHelper
     STDIN.reopen(reader)
     yield
   ensure
+    STDIN.skip_to_end
     STDIN.reopen(saved) if saved
   end
 

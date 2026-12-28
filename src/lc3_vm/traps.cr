@@ -13,6 +13,8 @@ module Lc3Vm
   module Traps
     extend self
 
+    WORD_INPUT_RANGE = Int16::MIN.to_i32..UInt16::MAX.to_i32
+
     def get_char : Proc(Nil)
       -> {
         REG[Registers::R0] = read_char
@@ -95,9 +97,13 @@ module Lc3Vm
     end
 
     private def read_word : UInt16
-      with_stdin(&.read_bytes(UInt16, IO::ByteFormat::LittleEndian))
-    rescue IO::EOFError
-      0_u16
+      line = STDIN.gets(chomp: true) || raise InputReadError.new("Unexpected end of input")
+      number = line.to_i32?
+      if number && WORD_INPUT_RANGE.includes?(number)
+        number.to_u16!
+      else
+        raise InputReadError.new("Invalid input: #{line}")
+      end
     end
 
     private def with_stdin(& : IO::FileDescriptor -> T) : T forall T

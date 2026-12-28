@@ -12,13 +12,13 @@ class Compiler
   ] of UInt16
 
   def compile(out_file_path : String) : Void
-    File.open(out_file_path, "wb") do |f|
+    File.open(out_file_path, "wb") do |file|
       PROGRAM.each do |instruction|
-        f.write_bytes(instruction, IO::ByteFormat::LittleEndian)
+        file.write_bytes(instruction, IO::ByteFormat::LittleEndian)
       end
-      f.write_bytes(0)
     end
   end
 end
 
-Compiler.new.compile("program.bin")
+output_file = ARGV[0]? || "program.obj"
+Compiler.new.compile(output_file)

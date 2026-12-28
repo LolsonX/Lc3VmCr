@@ -73,20 +73,57 @@ describe "Console traps: output reaches the terminal as characters, without wait
   end
 end
 
-describe "GETW (TRAP x26): reads two raw bytes from input into R0, little-endian like the program writer" do
-  context "given the input holds the bytes 0x34 0x12" do
-    it "then R0 holds 0x1234" do
-      ConsoleHelper.with_input(Bytes[0x34, 0x12]) { run_trap(0x26_u16) }
-      Lc3Vm::REG[Register::R0].should eq(0x1234_u16)
+describe "GETW (TRAP x26): reads one line holding a decimal number into R0, the text PUTW (TRAP x27) prints" do
+  {
+    "12\n"     => 12_u16,
+    "0\n"      => 0_u16,
+    "65535\n"  => 0xFFFF_u16,
+    "-1\n"     => 0xFFFF_u16,
+    "-32768\n" => 0x8000_u16,
+    "  42 \n"  => 42_u16,
+    "12"       => 12_u16,
+  }.each do |input, expected|
+    context "given the input holds #{input.inspect}" do
+      it "then R0 holds 0x#{expected.to_s(16).rjust(4, '0').upcase}" do
+        ConsoleHelper.with_input(input) { run_trap(0x26_u16) }
+        Lc3Vm::REG[Register::R0].should eq(expected)
+      end
+    end
+  end
+
+  context "given the input holds \"12\\n\", read from a pipe" do
+    it "then nothing is printed" do
+      ConsoleHelper.with_input("12\n") { run_trap(0x26_u16) }.should eq("")
+    end
+  end
+
+  context "given the input holds \"3\\n4\\n\" and GETW runs twice" do
+    it "then the first GETW reads 3 and the second reads 4" do
+      values = ConsoleHelper.with_input("3\n4\n") do
+        run_trap(0x26_u16)
+        first = Lc3Vm::REG[Register::R0]
+        run_trap(0x26_u16)
+        {first, Lc3Vm::REG[Register::R0]}
+      end
+      values.should eq({3_u16, 4_u16})
+    end
+  end
+
+  {"\n", "abc\n", "12abc\n", "1 2\n", "65536\n", "-32769\n"}.each do |input|
+    context "given the input holds #{input.inspect}" do
+      it "then Lc3Vm::InputReadError is raised" do
+        expect_raises(Lc3Vm::InputReadError) do
+          ConsoleHelper.with_input(input) { run_trap(0x26_u16) }
+        end
+      end
     end
   end
 
   context "given the input is already at its end" do
-    before_each { Lc3Vm::REG[Register::R0] = 0xBEEF_u16 }
-
-    it "then R0 holds 0" do
-      ConsoleHelper.with_input("") { run_trap(0x26_u16) }
-      Lc3Vm::REG[Register::R0].should eq(0_u16)
+    it "then Lc3Vm::InputReadError is raised" do
+      expect_raises(Lc3Vm::InputReadError) do
+        ConsoleHelper.with_input("") { run_trap(0x26_u16) }
+      end
     end
   end
 end
