@@ -21,6 +21,8 @@ module Lc3Vm
   class Error < Exception
   end
 
+  class InputReadError < Error; end
+
   class UnknownTrap < Error
     getter vector : UInt16
     getter address : UInt16
