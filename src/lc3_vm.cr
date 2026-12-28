@@ -297,7 +297,7 @@ module Lc3Vm
   def load_image(input : IO) : Nil
     offset = 0_u16
     loop do
-      MEMORY[PC_START + offset] = input.read_bytes(UInt16)
+      MEMORY[PC_START + offset] = input.read_bytes(UInt16, IO::ByteFormat::LittleEndian)
       offset += 1_u16
     end
   rescue IO::EOFError
