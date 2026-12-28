@@ -10,7 +10,6 @@ Lint/SpecFilename:
 Lint/VoidOutsideLib:
   Excluded:
     - src/compiler/compiler.cr
-    - src/lc3_vm/traps.cr
 
 Naming/AccessorMethodName:
   Excluded:

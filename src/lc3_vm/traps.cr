@@ -13,58 +13,99 @@ module Lc3Vm
   module Traps
     extend self
 
-    def get_char
-      -> { REG[Registers::R0] = STDIN.raw do
-        (STDIN.read_byte || 0).to_u16
-      end }
+    def get_char : Proc(Nil)
+      -> {
+        REG[Registers::R0] = read_char
+        nil
+      }
     end
 
-    def put_char : Proc(Void)
-      -> { STDOUT.print(REG[Registers::R0]) }
+    def put_char : Proc(Nil)
+      -> {
+        STDOUT.print(low_byte(REG[Registers::R0]).chr)
+        STDOUT.flush
+      }
     end
 
-    def puts_word
+    def puts_word : Proc(Nil)
       -> {
         address = REG[Registers::R0]
         until MEMORY[address].zero?
-          STDOUT.print(MEMORY[address])
+          STDOUT.print(low_byte(MEMORY[address]).chr)
           address += 1
         end
+        STDOUT.flush
       }
     end
 
-    def get_char_echo
-      -> { STDOUT.print(REG[Registers::R0] = (STDIN.raw { STDIN.read_byte } || 0).to_u16) }
+    def get_char_echo : Proc(Nil)
+      -> {
+        REG[Registers::R0] = read_char
+        put_char.call
+      }
     end
 
-    def puts_byte
+    def puts_byte : Proc(Nil)
       -> {
         address = REG[Registers::R0]
         loop do
-          msb, lsb = read_bytes(MEMORY[address])
-          break if msb.zero?
-          STDOUT.print(msb)
-          break if lsb.zero?
-          STDOUT.print(lsb)
+          low, high = bytes_of(MEMORY[address])
+          break if low.zero?
+          STDOUT.print(low.chr)
+          break if high.zero?
+          STDOUT.print(high.chr)
           address += 1
         end
+        STDOUT.flush
       }
     end
 
-    def halt
+    def halt : Proc(Nil)
       -> { Lc3Vm.stop }
     end
 
-    def get_word
-      -> { REG[Registers::R0] = STDIN.raw { (STDIN.read_bytes(UInt16) || 0).to_u16 } }
+    def get_word : Proc(Nil)
+      -> {
+        REG[Registers::R0] = read_word
+        nil
+      }
     end
 
-    def put_word
-      -> { STDOUT.print(REG[Registers::R0]) }
+    def put_word : Proc(Nil)
+      -> {
+        STDOUT.print(REG[Registers::R0])
+        STDOUT.flush
+      }
     end
 
-    def read_bytes(word)
-      [(MEMORY[word] & 0xF0) >> 4, MEMORY[word] & 0x0F]
+    private def bytes_of(word : UInt16) : Tuple(UInt8, UInt8)
+      {low_byte(word), high_byte(word)}
+    end
+
+    private def low_byte(word : UInt16) : UInt8
+      word.to_u8!
+    end
+
+    private def high_byte(word : UInt16) : UInt8
+      (word >> 8).to_u8!
+    end
+
+    private def read_char : UInt16
+      (with_stdin(&.read_byte) || 0_u8).to_u16
+    end
+
+    private def read_word : UInt16
+      with_stdin(&.read_bytes(UInt16, IO::ByteFormat::LittleEndian))
+    rescue IO::EOFError
+      0_u16
+    end
+
+    private def with_stdin(& : IO::FileDescriptor -> T) : T forall T
+      if STDIN.tty?
+        STDIN.raw { yield STDIN }
+      else
+        yield STDIN
+      end
     end
   end
 end
