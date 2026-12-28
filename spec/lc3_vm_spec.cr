@@ -98,6 +98,32 @@ describe "LD: loads a value from memory near the current instruction into a regi
       end
     end
   end
+
+  context "given the program counter is at 0x3000" do
+    before_each { Lc3Vm::REG[Register::RPC] = 0x3000_u16 }
+
+    context "when the CPU loads with the largest positive offset (LD R0, #255, offset 0x0FF)" do
+      before_each do
+        Lc3Vm::MEMORY[0x30FF_u16] = 7_u16
+        Lc3Vm.execute(InstructionHelper.load(number(Register::R0), 0x00FF_u16))
+      end
+
+      it "then R0 holds 7, the value stored at 0x30FF" do
+        Lc3Vm::REG[Register::R0].should eq(7_u16)
+      end
+    end
+
+    context "when the CPU loads with the most negative offset (LD R0, #-256, offset 0x100)" do
+      before_each do
+        Lc3Vm::MEMORY[0x2F00_u16] = 7_u16
+        Lc3Vm.execute(InstructionHelper.load(number(Register::R0), 0xFF00_u16))
+      end
+
+      it "then R0 holds 7, the value stored at 0x2F00" do
+        Lc3Vm::REG[Register::R0].should eq(7_u16)
+      end
+    end
+  end
 end
 
 describe "LDI: follows a pointer stored in memory and loads the value it points to" do
@@ -115,6 +141,35 @@ describe "LDI: follows a pointer stored in memory and loads the value it points 
       end
     end
   end
+
+  context "given the program counter is at 0x3000 and address 0x4000 holds 7" do
+    before_each do
+      Lc3Vm::REG[Register::RPC] = 0x3000_u16
+      Lc3Vm::MEMORY[0x4000_u16] = 7_u16
+    end
+
+    context "when the CPU reads the pointer at the largest positive offset (LDI R0, #255, offset 0x0FF)" do
+      before_each do
+        Lc3Vm::MEMORY[0x30FF_u16] = 0x4000_u16
+        Lc3Vm.execute(InstructionHelper.load_indirect(number(Register::R0), 0x00FF_u16))
+      end
+
+      it "then R0 holds 7, the value at the address the pointer at 0x30FF names" do
+        Lc3Vm::REG[Register::R0].should eq(7_u16)
+      end
+    end
+
+    context "when the CPU reads the pointer at the most negative offset (LDI R0, #-256, offset 0x100)" do
+      before_each do
+        Lc3Vm::MEMORY[0x2F00_u16] = 0x4000_u16
+        Lc3Vm.execute(InstructionHelper.load_indirect(number(Register::R0), 0xFF00_u16))
+      end
+
+      it "then R0 holds 7, the value at the address the pointer at 0x2F00 names" do
+        Lc3Vm::REG[Register::R0].should eq(7_u16)
+      end
+    end
+  end
 end
 
 describe "LDR: loads from memory at an address held in a base register plus an offset" do
@@ -129,6 +184,32 @@ describe "LDR: loads from memory at an address held in a base register plus an o
 
       it "then R0 holds 10, the value stored at address 11" do
         Lc3Vm::REG[Register::R0].should eq(10_u16)
+      end
+    end
+  end
+
+  context "given base register R1 holds the address 0x2000" do
+    before_each { Lc3Vm::REG[Register::R1] = 0x2000_u16 }
+
+    context "when the CPU loads with the largest positive offset (LDR R0, R1, #31, offset 0x1F)" do
+      before_each do
+        Lc3Vm::MEMORY[0x201F_u16] = 7_u16
+        Lc3Vm.execute(InstructionHelper.load_from_register(number(Register::R0), number(Register::R1), 0x001F_u16))
+      end
+
+      it "then R0 holds 7, the value stored at 0x201F" do
+        Lc3Vm::REG[Register::R0].should eq(7_u16)
+      end
+    end
+
+    context "when the CPU loads with the most negative offset (LDR R0, R1, #-32, offset 0x20)" do
+      before_each do
+        Lc3Vm::MEMORY[0x1FE0_u16] = 7_u16
+        Lc3Vm.execute(InstructionHelper.load_from_register(number(Register::R0), number(Register::R1), 0xFFE0_u16))
+      end
+
+      it "then R0 holds 7, the value stored at 0x1FE0" do
+        Lc3Vm::REG[Register::R0].should eq(7_u16)
       end
     end
   end

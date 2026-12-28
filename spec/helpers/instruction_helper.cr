@@ -43,6 +43,7 @@ module InstructionHelper
   def load_from_register(dr : UInt16, baser : UInt16, offset : UInt16) : UInt16
     dr = dr << 9
     baser = baser << 6
+    offset = offset & 0x003F_u16
     (0x6000 | dr | baser | offset).to_u16
   end
 

@@ -126,7 +126,7 @@ module Lc3Vm
 
   def load(instruction : UInt16)
     dr = extract_dr(instruction)
-    address = REG[Registers::RPC] &+ extract_offset(instruction, size: 6)
+    address = REG[Registers::RPC] &+ extract_offset(instruction, size: 9)
     REG[dr] = MEMORY[address]
     update_flags(dr)
   end
@@ -171,7 +171,7 @@ module Lc3Vm
 
   def load_indirect(instruction : UInt16)
     dr = extract_dr(instruction)
-    memory_pointer = REG[Registers::RPC] &+ extract_offset(instruction, size: 6)
+    memory_pointer = REG[Registers::RPC] &+ extract_offset(instruction, size: 9)
     address = MEMORY[memory_pointer]
     REG[dr] = MEMORY[address]
     update_flags(dr)
@@ -193,7 +193,7 @@ module Lc3Vm
   def load_from_register(instruction : UInt16)
     dr = extract_dr(instruction)
     baser = extract_src1(instruction)
-    address = REG[baser] &+ extract_offset(instruction, size: 3)
+    address = REG[baser] &+ extract_offset(instruction, size: 6)
     REG[dr] = MEMORY[address]
     update_flags(dr)
   end
