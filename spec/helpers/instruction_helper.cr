@@ -100,6 +100,6 @@ module InstructionHelper
   end
 
   def trap(vector_num : UInt16) : UInt16
-    (0xF020 | vector_num).to_u16
+    (0xF000 | (vector_num & 0x00FF)).to_u16
   end
 end

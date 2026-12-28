@@ -18,6 +18,24 @@ module Lc3Vm
   end
   @@running : Bool = false
 
+  class Error < Exception
+  end
+
+  class UnknownTrap < Error
+    getter vector : UInt16
+    getter address : UInt16
+
+    def initialize(*, @vector : UInt16, @address : UInt16)
+      super("unknown trap vector x#{hex(vector, digits: 2)} at x#{hex(address, digits: 4)}")
+    end
+
+    private def hex(value : UInt16, *, digits : Int32) : String
+      value.to_s(16, upcase: true).rjust(digits, '0')
+    end
+  end
+
+  TRAP_VECTOR_BASE = 0x20_u16
+
   OP_FUNS = [
     ->(instruction : UInt16) { branch(instruction) },                 # 0x0 br
     ->(instruction : UInt16) { add(instruction) },                    # 0x1 add
@@ -71,7 +89,7 @@ module Lc3Vm
   end
 
   def extract_trap_vector(instruction : UInt16) : UInt16
-    extract_bits(instruction, high: 7, low: 0) - 0x20_u16
+    extract_bits(instruction, high: 7, low: 0)
   end
 
   private def sign_extended(value : UInt16, bit_count : UInt16) : UInt16
@@ -96,14 +114,14 @@ module Lc3Vm
     extract_bits(instruction, high: bit, low: bit).positive?
   end
 
-  def branch(instruction : UInt16)
+  def branch(instruction : UInt16) : Nil
     condition = extract_dr(instruction)
     unless (condition & REG[Registers::RCND]).zero?
       REG[Registers::RPC] &+= extract_offset(instruction, size: 9)
     end
   end
 
-  def add(instruction : UInt16)
+  def add(instruction : UInt16) : Nil
     dr = extract_dr(instruction)
     src1 = extract_src1(instruction)
 
@@ -126,20 +144,20 @@ module Lc3Vm
     update_flags(dr)
   end
 
-  def load(instruction : UInt16)
+  def load(instruction : UInt16) : Nil
     dr = extract_dr(instruction)
     address = REG[Registers::RPC] &+ extract_offset(instruction, size: 9)
     REG[dr] = MEMORY[address]
     update_flags(dr)
   end
 
-  def store(instruction : UInt16)
+  def store(instruction : UInt16) : Nil
     src = extract_dr(instruction)
     offset = extract_offset(instruction, size: 9)
     MEMORY[REG[Registers::RPC] &+ offset] = REG[src]
   end
 
-  def jump_subroutine(instruction : UInt16)
+  def jump_subroutine(instruction : UInt16) : Nil
     REG[Registers::R7] = REG[Registers::RPC]
     REG[Registers::RPC] = if jsr_mode?(instruction)
                             REG[Registers::RPC] &+ extract_offset(instruction, size: 11)
@@ -148,7 +166,7 @@ module Lc3Vm
                           end
   end
 
-  def and(instruction : UInt16)
+  def and(instruction : UInt16) : Nil
     dr = extract_dr(instruction)
     src1 = extract_src1(instruction)
 
@@ -161,17 +179,17 @@ module Lc3Vm
     end
   end
 
-  def and_reg(dr : UInt16, src1 : UInt16, src2 : UInt16)
+  def and_reg(dr : UInt16, src1 : UInt16, src2 : UInt16) : Nil
     REG[dr] = REG[src1] & REG[src2]
     update_flags(dr)
   end
 
-  def and_const(dr : UInt16, src : UInt16, val : UInt16)
+  def and_const(dr : UInt16, src : UInt16, val : UInt16) : Nil
     REG[dr] = REG[src] & val
     update_flags(dr)
   end
 
-  def load_indirect(instruction : UInt16)
+  def load_indirect(instruction : UInt16) : Nil
     dr = extract_dr(instruction)
     memory_pointer = REG[Registers::RPC] &+ extract_offset(instruction, size: 9)
     address = MEMORY[memory_pointer]
@@ -179,21 +197,21 @@ module Lc3Vm
     update_flags(dr)
   end
 
-  def store_indirect(instruction : UInt16)
+  def store_indirect(instruction : UInt16) : Nil
     src = extract_dr(instruction)
     offset = extract_offset(instruction, size: 9)
     address = MEMORY[REG[Registers::RPC] &+ offset]
     MEMORY[address] = REG[src]
   end
 
-  def not(instruction : UInt16)
+  def not(instruction : UInt16) : Nil
     dr = extract_dr(instruction)
     src = extract_src1(instruction)
     REG[dr] = ~REG[src]
     update_flags(dr)
   end
 
-  def load_from_register(instruction : UInt16)
+  def load_from_register(instruction : UInt16) : Nil
     dr = extract_dr(instruction)
     baser = extract_src1(instruction)
     address = REG[baser] &+ extract_offset(instruction, size: 6)
@@ -201,7 +219,7 @@ module Lc3Vm
     update_flags(dr)
   end
 
-  def store_from_register(instruction : UInt16)
+  def store_from_register(instruction : UInt16) : Nil
     src = extract_dr(instruction)
     baser = extract_src1(instruction)
     offset = extract_offset(instruction, size: 6)
@@ -209,12 +227,12 @@ module Lc3Vm
     MEMORY[address] = REG[src]
   end
 
-  def jump(instruction : UInt16)
+  def jump(instruction : UInt16) : Nil
     baser = extract_src1(instruction)
     REG[Registers::RPC] = REG[baser]
   end
 
-  def load_effective_address(instruction : UInt16)
+  def load_effective_address(instruction : UInt16) : Nil
     dr = extract_dr(instruction)
     REG[dr] = REG[Registers::RPC] &+ extract_offset(instruction, size: 9)
     if revision == Revision::Original
@@ -222,16 +240,28 @@ module Lc3Vm
     end
   end
 
-  def trap(instruction : UInt16)
-    trap_code = extract_trap_vector(instruction)
-    TRAPS_VECTOR[trap_code].call
+  def trap(instruction : UInt16) : Nil
+    vector = extract_trap_vector(instruction)
+    address = REG[Registers::RPC] &- 1_u16
+    REG[Registers::R7] = REG[Registers::RPC]
+    if routine = service_routine?(vector)
+      routine.call
+    else
+      raise UnknownTrap.new(vector: vector, address: address)
+    end
   end
 
-  def operation(instruction : UInt16)
+  private def service_routine?(vector : UInt16) : Proc(Nil)?
+    return if vector < TRAP_VECTOR_BASE
+
+    TRAPS_VECTOR[vector - TRAP_VECTOR_BASE]?
+  end
+
+  def operation(instruction : UInt16) : UInt16
     extract_bits(instruction, high: 15, low: 12)
   end
 
-  def execute(instruction)
+  def execute(instruction : UInt16) : Nil
     OP_FUNS[operation(instruction)].call(instruction)
   end
 
@@ -245,22 +275,17 @@ module Lc3Vm
     end
   end
 
-  def reset
+  def reset : Nil
     MEMORY.clear
     REG.clear
     REG[Registers::RCND] = Flags::FZ.value
   end
 
-  def stop
+  def stop : Nil
     @@running = false
   end
 
-  def debug_info
-    puts "CURRENT RPC: #{REG[Registers::RPC].to_s(16)}"
-    puts "INSTRUCTION: #{MEMORY[REG[Registers::RPC]].to_s(16)}\n\n"
-  end
-
-  def start
+  def start : Nil
     @@running = true
     REG[Registers::RPC] = PC_START
     REG[Registers::RCND] = Flags::FZ.value
@@ -269,7 +294,7 @@ module Lc3Vm
     end
   end
 
-  def load_image(input : IO)
+  def load_image(input : IO) : Nil
     offset = 0_u16
     loop do
       MEMORY[PC_START + offset] = input.read_bytes(UInt16)

@@ -48,9 +48,9 @@ describe "Reading the fields of a 16-bit instruction" do
       end
     end
 
-    context "when the CPU looks up the trap routine, whose table starts at trap x20" do
-      it "then it uses entry 5 of the trap table" do
-        Lc3Vm.extract_trap_vector(0xF025_u16).should eq(5_u16)
+    context "when the CPU decodes TRAP x25" do
+      it "then the trap vector is 0x25" do
+        Lc3Vm.extract_trap_vector(0xF025_u16).should eq(0x25_u16)
       end
     end
   end

@@ -147,7 +147,7 @@ describe "Running a program: the CPU steps from 0x3000 until the program halts" 
   context "given ADD R0, R0, #1 at 0x3000 and HALT (TRAP x25) at 0x3001" do
     before_each do
       Lc3Vm::MEMORY[0x3000] = InstructionHelper.add_imm(number(Register::R0), number(Register::R0), 1_u16)
-      Lc3Vm::MEMORY[0x3001] = InstructionHelper.trap(0x05_u16)
+      Lc3Vm::MEMORY[0x3001] = InstructionHelper.trap(0x25_u16)
     end
 
     context "when the CPU runs the program" do
