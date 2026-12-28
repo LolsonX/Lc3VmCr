@@ -57,6 +57,36 @@ describe "ADD: adds two numbers and puts the sum in a destination register" do
       end
     end
   end
+
+  context "given register R1 holds -1 (0xFFFF) and register R2 holds 1" do
+    before_each do
+      Lc3Vm::REG[Register::R1] = UInt16::MAX
+      Lc3Vm::REG[Register::R2] = 1_u16
+    end
+
+    context "when the CPU adds R1 and R2 and puts the result in R0 (ADD R0, R1, R2)" do
+      before_each { Lc3Vm.execute(InstructionHelper.add_reg(number(Register::R0), number(Register::R1), number(Register::R2))) }
+
+      it "then R0 wraps around to 0" do
+        Lc3Vm::REG[Register::R0].should eq(0_u16)
+      end
+    end
+  end
+
+  context "given registers R1 and R2 both hold -1 (0xFFFF)" do
+    before_each do
+      Lc3Vm::REG[Register::R1] = UInt16::MAX
+      Lc3Vm::REG[Register::R2] = UInt16::MAX
+    end
+
+    context "when the CPU adds R1 and R2 and puts the result in R0 (ADD R0, R1, R2)" do
+      before_each { Lc3Vm.execute(InstructionHelper.add_reg(number(Register::R0), number(Register::R1), number(Register::R2))) }
+
+      it "then R0 holds -2" do
+        Lc3Vm::REG[Register::R0].to_i16!.should eq(-2)
+      end
+    end
+  end
 end
 
 describe "AND: keeps only the bits that are set in both numbers" do

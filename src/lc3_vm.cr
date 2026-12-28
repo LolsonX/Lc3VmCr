@@ -112,12 +112,12 @@ module Lc3Vm
     end
   end
 
-  def add_reg(dr : UInt16, src1 : UInt16, src2 : UInt16)
-    REG[dr] = REG[src1] + REG[src2]
+  def add_reg(dr : UInt16, src1 : UInt16, src2 : UInt16) : Nil
+    REG[dr] = REG[src1] &+ REG[src2]
     update_flags(dr)
   end
 
-  def add_const(dr : UInt16, src : UInt16, val : UInt16)
+  def add_const(dr : UInt16, src : UInt16, val : UInt16) : Nil
     REG[dr] = REG[src] &+ val
     update_flags(dr)
   end
