@@ -12,4 +12,9 @@ rescue File::NotFoundError
   exit 1
 end
 
-Lc3Vm.start
+begin
+  Lc3Vm.start
+rescue e : Lc3Vm::Error
+  STDERR.puts e.message
+  exit(1)
+end
