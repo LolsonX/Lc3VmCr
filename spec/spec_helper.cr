@@ -1,5 +1,6 @@
 require "spec"
 require "./helpers/*"
+require "../src/compiler/instructions"
 require "../src/lc3_vm"
 
 alias Register = Lc3Vm::Registers

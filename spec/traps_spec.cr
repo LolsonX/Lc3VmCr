@@ -1,7 +1,7 @@
 require "./spec_helper"
 
 def run_trap(vector : UInt16, at address : UInt16 = 0x3000_u16) : String
-  Lc3Vm::MEMORY[address] = InstructionHelper.trap(vector)
+  Lc3Vm::MEMORY[address] = Instructions.trap(vector)
   Lc3Vm::REG[Register::RPC] = address
   ConsoleHelper.captured_output { Lc3Vm.step }
 end

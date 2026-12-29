@@ -13,7 +13,7 @@ require "./spec_helper"
       end
 
       context "when the CPU computes the address one step past the program counter into R0 (LEA R0, #1)" do
-        before_each { Lc3Vm.execute(InstructionHelper.load_effective_address(number(Register::R0), 1_u16)) }
+        before_each { Lc3Vm.execute(Instructions.load_effective_address(number(Register::R0), 1_u16)) }
 
         it "then R0 still holds the address 0x3001" do
           Lc3Vm::REG[Register::R0].should eq(0x3001_u16)
@@ -38,7 +38,7 @@ require "./spec_helper"
       end
 
       context "when the CPU computes the address one step past the program counter into R0 (LEA R0, #1)" do
-        before_each { Lc3Vm.execute(InstructionHelper.load_effective_address(number(Register::R0), 1_u16)) }
+        before_each { Lc3Vm.execute(Instructions.load_effective_address(number(Register::R0), 1_u16)) }
 
         it "then the Z flag is replaced by the FP flag, because 0x3001 is positive" do
           Lc3Vm::REG[Register::RCND].should eq(Lc3Vm::Flags::FP.value)
@@ -50,7 +50,7 @@ require "./spec_helper"
       before_each { Lc3Vm::REG[Register::RPC] = 0x8000_u16 }
 
       context "when the CPU computes the address one step past the program counter into R0 (LEA R0, #1)" do
-        before_each { Lc3Vm.execute(InstructionHelper.load_effective_address(number(Register::R0), 1_u16)) }
+        before_each { Lc3Vm.execute(Instructions.load_effective_address(number(Register::R0), 1_u16)) }
 
         it "then the condition register holds only the FN flag, because 0x8001 reads as negative" do
           Lc3Vm::REG[Register::RCND].should eq(Lc3Vm::Flags::FN.value)

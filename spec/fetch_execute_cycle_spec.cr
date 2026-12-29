@@ -3,7 +3,7 @@ require "./spec_helper"
 describe "Fetch-execute cycle: one step fetches the instruction at the program counter, moves the counter to the next word, then executes" do
   context "given ADD R0, R1, #1 is stored at 0x3000 and the program counter is at 0x3000" do
     before_each do
-      Lc3Vm::MEMORY[0x3000] = InstructionHelper.add_imm(number(Register::R0), number(Register::R1), 1_u16)
+      Lc3Vm::MEMORY[0x3000] = Instructions.add_imm(number(Register::R0), number(Register::R1), 1_u16)
       Lc3Vm::REG[Register::RPC] = 0x3000_u16
     end
 
@@ -21,7 +21,7 @@ describe "Fetch-execute cycle: one step fetches the instruction at the program c
 
     context "when the CPU takes two steps and 0x3001 holds ADD R0, R0, #1" do
       before_each do
-        Lc3Vm::MEMORY[0x3001] = InstructionHelper.add_imm(number(Register::R0), number(Register::R0), 1_u16)
+        Lc3Vm::MEMORY[0x3001] = Instructions.add_imm(number(Register::R0), number(Register::R0), 1_u16)
         2.times { Lc3Vm.step }
       end
 
@@ -37,7 +37,7 @@ describe "Fetch-execute cycle: one step fetches the instruction at the program c
 
   context "given LEA R0, #0 is stored at 0x3000 and the program counter is at 0x3000" do
     before_each do
-      Lc3Vm::MEMORY[0x3000] = InstructionHelper.load_effective_address(number(Register::R0), 0_u16)
+      Lc3Vm::MEMORY[0x3000] = Instructions.load_effective_address(number(Register::R0), 0_u16)
       Lc3Vm::REG[Register::RPC] = 0x3000_u16
     end
 
@@ -52,7 +52,7 @@ describe "Fetch-execute cycle: one step fetches the instruction at the program c
 
   context "given LD R0, #0 is stored at 0x3000, 0x3001 holds 0x0042, and the program counter is at 0x3000" do
     before_each do
-      Lc3Vm::MEMORY[0x3000] = InstructionHelper.load(number(Register::R0), 0_u16)
+      Lc3Vm::MEMORY[0x3000] = Instructions.load(number(Register::R0), 0_u16)
       Lc3Vm::MEMORY[0x3001] = 0x0042_u16
       Lc3Vm::REG[Register::RPC] = 0x3000_u16
     end
@@ -68,7 +68,7 @@ describe "Fetch-execute cycle: one step fetches the instruction at the program c
 
   context "given JMP R2 is stored at 0x3000, R2 holds 0x2000, and the program counter is at 0x3000" do
     before_each do
-      Lc3Vm::MEMORY[0x3000] = InstructionHelper.jump(number(Register::R2))
+      Lc3Vm::MEMORY[0x3000] = Instructions.jump(number(Register::R2))
       Lc3Vm::REG[Register::R2] = 0x2000_u16
       Lc3Vm::REG[Register::RPC] = 0x3000_u16
     end
@@ -84,7 +84,7 @@ describe "Fetch-execute cycle: one step fetches the instruction at the program c
 
   context "given JSR #4 is stored at 0x3000 and the program counter is at 0x3000" do
     before_each do
-      Lc3Vm::MEMORY[0x3000] = InstructionHelper.jump_to_subroutine_offset(4_u16)
+      Lc3Vm::MEMORY[0x3000] = Instructions.jump_to_subroutine_offset(4_u16)
       Lc3Vm::REG[Register::RPC] = 0x3000_u16
     end
 
@@ -109,7 +109,7 @@ describe "Fetch-execute cycle: one step fetches the instruction at the program c
 
     context "when the CPU steps over BR #0 stored at 0x3000" do
       before_each do
-        Lc3Vm::MEMORY[0x3000] = InstructionHelper.branch(1_u16, 0_u16)
+        Lc3Vm::MEMORY[0x3000] = Instructions.branch(1_u16, 0_u16)
         Lc3Vm.step
       end
 
@@ -120,7 +120,7 @@ describe "Fetch-execute cycle: one step fetches the instruction at the program c
 
     context "when the CPU steps over BR #-1 (offset 0x1FF) stored at 0x3000" do
       before_each do
-        Lc3Vm::MEMORY[0x3000] = InstructionHelper.branch(1_u16, 0x01FF_u16)
+        Lc3Vm::MEMORY[0x3000] = Instructions.branch(1_u16, 0x01FF_u16)
         Lc3Vm.step
       end
 
@@ -146,8 +146,8 @@ end
 describe "Running a program: the CPU steps from 0x3000 until the program halts" do
   context "given ADD R0, R0, #1 at 0x3000 and HALT (TRAP x25) at 0x3001" do
     before_each do
-      Lc3Vm::MEMORY[0x3000] = InstructionHelper.add_imm(number(Register::R0), number(Register::R0), 1_u16)
-      Lc3Vm::MEMORY[0x3001] = InstructionHelper.trap(0x25_u16)
+      Lc3Vm::MEMORY[0x3000] = Instructions.add_imm(number(Register::R0), number(Register::R0), 1_u16)
+      Lc3Vm::MEMORY[0x3001] = Instructions.trap(0x25_u16)
     end
 
     context "when the CPU runs the program" do

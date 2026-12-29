@@ -12,7 +12,7 @@ describe "Condition flags: after writing a register, the CPU records whether the
       before_each { Lc3Vm::REG[Register::R1] = value }
 
       context "when the CPU copies R1 into R0 by adding the constant 0 (ADD R0, R1, #0)" do
-        before_each { Lc3Vm.execute(InstructionHelper.add_imm(number(Register::R0), number(Register::R1), 0_u16)) }
+        before_each { Lc3Vm.execute(Instructions.add_imm(number(Register::R0), number(Register::R1), 0_u16)) }
 
         it "then the condition register holds only the #{flag} flag" do
           Lc3Vm::REG[Register::RCND].should eq(flag.value)
@@ -34,7 +34,7 @@ describe "Condition flags: NOT records whether the flipped result is negative, z
       before_each { Lc3Vm::REG[Register::R1] = value }
 
       context "when the CPU flips the bits of R1 and puts the result in R0 (NOT R0, R1)" do
-        before_each { Lc3Vm.execute(InstructionHelper.not(number(Register::R0), number(Register::R1))) }
+        before_each { Lc3Vm.execute(Instructions.not(number(Register::R0), number(Register::R1))) }
 
         it "then the condition register holds only the #{flag} flag" do
           Lc3Vm::REG[Register::RCND].should eq(flag.value)
@@ -50,7 +50,7 @@ describe "Condition flags: NOT records whether the flipped result is negative, z
     end
 
     context "when the CPU flips the bits of R1 and puts the result in R0 (NOT R0, R1)" do
-      before_each { Lc3Vm.execute(InstructionHelper.not(number(Register::R0), number(Register::R1))) }
+      before_each { Lc3Vm.execute(Instructions.not(number(Register::R0), number(Register::R1))) }
 
       it "then the N flag is replaced by the Z flag" do
         Lc3Vm::REG[Register::RCND].should eq(Lc3Vm::Flags::FZ.value)
@@ -69,7 +69,7 @@ describe "Condition flags: after a reset the CPU starts with exactly one flag se
   context "when the first instruction after a reset is an unconditional branch one step forward (BRnzp #1)" do
     before_each do
       Lc3Vm::REG[Register::RPC] = 0x3000_u16
-      Lc3Vm.execute(InstructionHelper.branch(0b111_u16, 1_u16))
+      Lc3Vm.execute(Instructions.branch(0b111_u16, 1_u16))
     end
 
     it "then the program counter moves to 0x3001" do
