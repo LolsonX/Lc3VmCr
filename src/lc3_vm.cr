@@ -44,7 +44,7 @@ module Lc3Vm
     getter address : UInt16
 
     def initialize(*, @vector : UInt16, @address : UInt16)
-      super("unknown trap vector x#{hex(vector, digits: 2)} at x#{hex(address, digits: 4)}")
+      super("unknown trap vector x#{hex(vector, digits: 2)} at address: x#{hex(address, digits: 4)}")
     end
   end
 
