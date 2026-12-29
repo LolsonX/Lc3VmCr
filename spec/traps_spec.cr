@@ -181,12 +181,17 @@ describe "TRAP with a vector that has no service routine: raises Lc3Vm::UnknownT
   end
 end
 
-describe "Lc3Vm::UnknownTrap: the message writes the TRAP's address as four hex digits" do
+describe "Lc3Vm::UnknownTrap: carries the TRAP's own address and writes it in the message as four hex digits" do
   {0x0042_u16 => "x0042", 0xFFFF_u16 => "xFFFF"}.each do |address, label|
     context "given TRAP xFF at #{label}" do
       it "then the message names #{label}" do
         error = expect_raises(Lc3Vm::UnknownTrap) { run_trap(0xFF_u16, at: address) }
         error.message.to_s.should contain(label)
+      end
+
+      it "then the error carries address #{label}" do
+        error = expect_raises(Lc3Vm::UnknownTrap) { run_trap(0xFF_u16, at: address) }
+        error.address.should eq(address)
       end
     end
   end

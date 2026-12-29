@@ -19,20 +19,32 @@ module Lc3Vm
   @@running : Bool = false
 
   class Error < Exception
+    module HexFormatter
+      private def hex(value : UInt16, *, digits : Int32) : String
+        value.to_s(16, upcase: true).rjust(digits, '0')
+      end
+    end
   end
 
   class InputReadError < Error; end
 
+  class IllegalOpcode < Error
+    include HexFormatter
+    getter opcode : UInt16
+    getter address : UInt16
+
+    def initialize(*, @opcode : UInt16, @address : UInt16)
+      super("illegal opcode: x#{hex(opcode, digits: 1)} at address: x#{hex(address, digits: 4)}")
+    end
+  end
+
   class UnknownTrap < Error
+    include HexFormatter
     getter vector : UInt16
     getter address : UInt16
 
     def initialize(*, @vector : UInt16, @address : UInt16)
       super("unknown trap vector x#{hex(vector, digits: 2)} at x#{hex(address, digits: 4)}")
-    end
-
-    private def hex(value : UInt16, *, digits : Int32) : String
-      value.to_s(16, upcase: true).rjust(digits, '0')
     end
   end
 
@@ -47,12 +59,12 @@ module Lc3Vm
     ->(instruction : UInt16) { and(instruction) },                    # 0x5 and
     ->(instruction : UInt16) { load_from_register(instruction) },     # 0x6 ldr
     ->(instruction : UInt16) { store_from_register(instruction) },    # 0x7 str
-    ->(_instruction : UInt16) { },                                    # 0x8 rti
+    ->(instruction : UInt16) { illegal_opcode(instruction) },         # 0x8 rti
     ->(instruction : UInt16) { not(instruction) },                    # 0x9 not
     ->(instruction : UInt16) { load_indirect(instruction) },          # 0xA ldi
     ->(instruction : UInt16) { store_indirect(instruction) },         # 0xB sti
     ->(instruction : UInt16) { jump(instruction) },                   # 0xC jmp
-    ->(_instruction : UInt16) { },                                    # 0xD noop
+    ->(instruction : UInt16) { illegal_opcode(instruction) },         # 0xD reserved
     ->(instruction : UInt16) { load_effective_address(instruction) }, # 0xE lea
     ->(instruction : UInt16) { trap(instruction) },                   # 0xF trap
   ]
@@ -244,12 +256,11 @@ module Lc3Vm
 
   def trap(instruction : UInt16) : Nil
     vector = extract_trap_vector(instruction)
-    address = REG[Registers::RPC] &- 1_u16
     REG[Registers::R7] = REG[Registers::RPC]
     if routine = service_routine?(vector)
       routine.call
     else
-      raise UnknownTrap.new(vector: vector, address: address)
+      raise UnknownTrap.new(vector: vector, address: current_instruction_address)
     end
   end
 
@@ -261,6 +272,10 @@ module Lc3Vm
 
   def operation(instruction : UInt16) : UInt16
     extract_bits(instruction, high: 15, low: 12)
+  end
+
+  def illegal_opcode(instruction : UInt16) : NoReturn
+    raise IllegalOpcode.new(address: current_instruction_address, opcode: operation(instruction))
   end
 
   def execute(instruction : UInt16) : Nil
@@ -317,5 +332,9 @@ module Lc3Vm
     {% else %}
       Revision::Original
     {% end %}
+  end
+
+  private def current_instruction_address : UInt16
+    REG[Registers::RPC] &- 1
   end
 end
