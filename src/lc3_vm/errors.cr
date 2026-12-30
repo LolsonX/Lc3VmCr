@@ -28,4 +28,6 @@ module Lc3Vm
       super("unknown trap vector x#{hex(vector, digits: 2)} at address: x#{hex(address, digits: 4)}")
     end
   end
+
+  class InvalidImage < Error; end
 end

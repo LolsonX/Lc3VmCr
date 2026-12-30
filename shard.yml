@@ -8,7 +8,7 @@ targets:
   lc3_vm:
     main: src/cli.cr
   compiler:
-    main: src/compiler/compiler.cr
+    main: src/compiler/main.cr
 
 crystal: '>= 1.22.3'
 
