@@ -1,12 +1,9 @@
 require "spec"
-require "./helpers/*"
 require "../src/compiler/instructions"
 require "../src/lc3_vm"
+require "./support/support"
 
 alias Register = Lc3Vm::Registers
-
-Spec.before_each { Lc3Vm.reset }
-Spec.after_each { Lc3Vm.reset }
 
 def number(register : Register) : UInt16
   register.value.to_u16
