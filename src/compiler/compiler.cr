@@ -1,6 +1,7 @@
 require "./instructions"
 
 class Compiler
+  ORIGIN  = 0x3000_u16 # 0011 0000 0000 0000      ORIGIN HEADER;   ;initial program address
   PROGRAM = [
     0xF026, # 1111 0000 0010 0110             TRAP trp_in_u16  ;read an uint16_t from stdin and put it in R0
     0x1220, # 0001 0010 0010 0000             ADD R1,R0,x0     ;add contents of R0 to R1
@@ -11,14 +12,18 @@ class Compiler
     0xF025, # 1111 0000 0010 0101             HALT             ;halt
   ] of UInt16
 
-  def compile(out_file_path : String) : Void
-    File.open(out_file_path, "wb") do |file|
-      PROGRAM.each do |instruction|
-        file.write_bytes(instruction, IO::ByteFormat::LittleEndian)
-      end
+  private getter io : IO
+
+  def initialize(@io : IO); end
+
+  def compile : Nil
+    io.write_bytes(ORIGIN, IO::ByteFormat::BigEndian)
+    PROGRAM.each do |instruction|
+      io.write_bytes(instruction, IO::ByteFormat::BigEndian)
     end
   end
-end
 
-output_file = ARGV[0]? || "program.obj"
-Compiler.new.compile(output_file)
+  def self.compile(io : IO) : Nil
+    new(io).compile
+  end
+end

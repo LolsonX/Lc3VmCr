@@ -1,15 +1,21 @@
 require "./lc3_vm"
 
-machine = Lc3Vm::Machine.new(input: STDIN, output: STDOUT)
-
-program_path = ARGV[0]? || "program.obj"
-begin
+def load_file(machine : Lc3Vm::Machine, program_path : String) : Nil
   File.open(program_path, "rb") do |file|
     machine.load_image(file)
   end
-rescue File::NotFoundError
-  STDERR.puts "#{program_path} does not exist"
+rescue ex : Lc3Vm::InvalidImage
+  STDERR.puts "#{program_path}: #{ex.message}"
   exit 1
+rescue ex : File::Error
+  STDERR.puts ex.message
+  exit 1
+end
+
+machine = Lc3Vm::Machine.new(input: STDIN, output: STDOUT)
+
+(ARGV.empty? ? ["program.obj"] : ARGV).each do |program_path|
+  load_file(machine, program_path)
 end
 
 begin
