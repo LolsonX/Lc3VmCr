@@ -1,11 +1,11 @@
 require "./lc3_vm"
 
-Lc3Vm.reset
+machine = Lc3Vm::Machine.new(input: STDIN, output: STDOUT)
 
 program_path = ARGV[0]? || "program.obj"
 begin
   File.open(program_path, "rb") do |file|
-    Lc3Vm.load_image(file)
+    machine.load_image(file)
   end
 rescue File::NotFoundError
   STDERR.puts "#{program_path} does not exist"
@@ -13,8 +13,8 @@ rescue File::NotFoundError
 end
 
 begin
-  Lc3Vm.start
-rescue e : Lc3Vm::Error
-  STDERR.puts e.message
+  machine.run
+rescue ex : Lc3Vm::Error
+  STDERR.puts ex.message
   exit 1
 end

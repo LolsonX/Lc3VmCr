@@ -1,83 +1,86 @@
 module Lc3Vm
-  TRAPS_VECTOR = [
-    Traps.get_char,
-    Traps.put_char,
-    Traps.puts_word,
-    Traps.get_char_echo,
-    Traps.puts_byte,
-    Traps.halt,
-    Traps.get_word,
-    Traps.put_word,
-  ]
-
   module Traps
-    extend self
+    enum Trap : UInt16
+      GET_CHAR      = 0x20
+      PUT_CHAR
+      PUTS_WORD
+      GET_CHAR_ECHO
+      PUTS_BYTE
+      HALT
+      GET_WORD
+      PUT_WORD
+    end
 
     WORD_INPUT_RANGE = Int16::MIN.to_i32..UInt16::MAX.to_i32
 
-    def get_char : Proc(Nil)
-      -> {
-        REG[Registers::R0] = read_char
-        nil
-      }
+    def handle_trap(trap : Trap) : Nil
+      case trap
+      in .get_char?
+        get_char
+      in .put_char?
+        put_char
+      in .puts_word?
+        puts_word
+      in .get_char_echo?
+        get_char_echo
+      in .puts_byte?
+        puts_byte
+      in .halt?
+        halt
+      in .get_word?
+        get_word
+      in .put_word?
+        put_word
+      end
     end
 
-    def put_char : Proc(Nil)
-      -> {
-        STDOUT.print(low_byte(REG[Registers::R0]).chr)
-        STDOUT.flush
-      }
+    def get_char : Nil
+      registers[Registers::R0] = read_char
     end
 
-    def puts_word : Proc(Nil)
-      -> {
-        address = REG[Registers::R0]
-        until MEMORY[address].zero?
-          STDOUT.print(low_byte(MEMORY[address]).chr)
-          address += 1
-        end
-        STDOUT.flush
-      }
+    def put_char : Nil
+      output.print(low_byte(registers[Registers::R0]).chr)
+      output.flush
     end
 
-    def get_char_echo : Proc(Nil)
-      -> {
-        REG[Registers::R0] = read_char
-        put_char.call
-      }
+    def puts_word : Nil
+      address = registers[Registers::R0]
+      until memory[address].zero?
+        output.print(low_byte(memory[address]).chr)
+        address += 1
+      end
+      output.flush
     end
 
-    def puts_byte : Proc(Nil)
-      -> {
-        address = REG[Registers::R0]
-        loop do
-          low, high = bytes_of(MEMORY[address])
-          break if low.zero?
-          STDOUT.print(low.chr)
-          break if high.zero?
-          STDOUT.print(high.chr)
-          address += 1
-        end
-        STDOUT.flush
-      }
+    def get_char_echo : Nil
+      registers[Registers::R0] = read_char
+      put_char
     end
 
-    def halt : Proc(Nil)
-      -> { Lc3Vm.stop }
+    def puts_byte : Nil
+      address = registers[Registers::R0]
+      loop do
+        low, high = bytes_of(memory[address])
+        break if low.zero?
+        output.print(low.chr)
+        break if high.zero?
+        output.print(high.chr)
+        address += 1
+      end
+      output.flush
     end
 
-    def get_word : Proc(Nil)
-      -> {
-        REG[Registers::R0] = read_word
-        nil
-      }
+    def halt : Nil
+      stop
     end
 
-    def put_word : Proc(Nil)
-      -> {
-        STDOUT.print(REG[Registers::R0])
-        STDOUT.flush
-      }
+    def get_word : Nil
+      registers[Registers::R0] = read_word
+    end
+
+    def put_word : Nil
+      output.print(registers[Registers::R0])
+      output.flush
     end
 
     private def bytes_of(word : UInt16) : Tuple(UInt8, UInt8)
@@ -93,11 +96,11 @@ module Lc3Vm
     end
 
     private def read_char : UInt16
-      (with_stdin(&.read_byte) || 0_u8).to_u16
+      (with_raw_input(&.read_byte) || 0_u8).to_u16
     end
 
     private def read_word : UInt16
-      line = STDIN.gets(chomp: true) || raise InputReadError.new("Unexpected end of input")
+      line = input.gets(chomp: true) || raise InputReadError.new("Unexpected end of input")
       number = line.to_i32?
       if number && WORD_INPUT_RANGE.includes?(number)
         number.to_u16!
@@ -106,11 +109,11 @@ module Lc3Vm
       end
     end
 
-    private def with_stdin(& : IO::FileDescriptor -> T) : T forall T
-      if STDIN.tty?
-        STDIN.raw { yield STDIN }
+    private def with_raw_input(& : IO -> T) : T forall T
+      if (input_descriptor = input).is_a?(IO::FileDescriptor) && input.tty?
+        input_descriptor.raw { yield input_descriptor }
       else
-        yield STDIN
+        yield input
       end
     end
   end
