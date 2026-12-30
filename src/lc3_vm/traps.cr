@@ -15,21 +15,21 @@ module Lc3Vm
 
     def handle_trap(trap : Trap) : Nil
       case trap
-      in Trap::GET_CHAR
+      in .get_char?
         get_char
-      in Trap::PUT_CHAR
+      in .put_char?
         put_char
-      in Trap::PUTS_WORD
+      in .puts_word?
         puts_word
-      in Trap::GET_CHAR_ECHO
+      in .get_char_echo?
         get_char_echo
-      in Trap::PUTS_BYTE
+      in .puts_byte?
         puts_byte
-      in Trap::HALT
+      in .halt?
         halt
-      in Trap::GET_WORD
+      in .get_word?
         get_word
-      in Trap::PUT_WORD
+      in .put_word?
         put_word
       end
     end

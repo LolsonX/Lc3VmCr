@@ -21,37 +21,37 @@ module Lc3Vm
 
     def handle_instruction(instruction : UInt16) : Nil
       case OpCode.new(instruction >> 12)
-      in OpCode::BRANCH
+      in .branch?
         branch(instruction)
-      in OpCode::ADD
+      in .add?
         add(instruction)
-      in OpCode::LOAD
+      in .load?
         load(instruction)
-      in OpCode::STORE
+      in .store?
         store(instruction)
-      in OpCode::JUMP_SUBROUTINE
+      in .jump_subroutine?
         jump_subroutine(instruction)
-      in OpCode::AND
+      in .and?
         and(instruction)
-      in OpCode::LOAD_FROM_REGISTER
+      in .load_from_register?
         load_from_register(instruction)
-      in OpCode::STORE_FROM_REGISTER
+      in .store_from_register?
         store_from_register(instruction)
-      in OpCode::RETURN_INTERRUPT
+      in .return_interrupt?
         illegal_operation(instruction)
-      in OpCode::NOT
+      in .not?
         not(instruction)
-      in OpCode::LOAD_INDIRECT
+      in .load_indirect?
         load_indirect(instruction)
-      in OpCode::STORE_INDIRECT
+      in .store_indirect?
         store_indirect(instruction)
-      in OpCode::JUMP
+      in .jump?
         jump(instruction)
-      in OpCode::RESERVED
+      in .reserved?
         illegal_operation(instruction)
-      in OpCode::LOAD_EFFECTIVE_ADDRESS
+      in .load_effective_address?
         load_effective_address(instruction)
-      in OpCode::TRAP
+      in .trap?
         trap(instruction)
       end
     end
